@@ -49,3 +49,16 @@ export function normalizeStatusName(name) {
 export function isRepairStatusName(name) {
   return REPAIR_STATUS_ALIASES.includes(normalizeStatusName(name));
 }
+
+//: Labels that mean "the machine is available / working". Matched as a
+//: substring so typos like "Aktif Makine" or "Aktif (Kiralık)" still count.
+const ACTIVE_STATUS_KEYWORD = 'aktif';
+
+/**
+ * True when the label is the "Aktif" machine status. The dashboard uses it for
+ * the *Aktif Makine* KPI and for the share printed in the middle of
+ * `StatusChart`, so both widgets always agree on the same rule.
+ */
+export function isActiveStatusName(name) {
+  return normalizeStatusName(name).includes(ACTIVE_STATUS_KEYWORD);
+}

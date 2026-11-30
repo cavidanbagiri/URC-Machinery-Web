@@ -5,6 +5,11 @@
 // Yerleşim MaintenanceStatusChart ile aynı: halka grafik solda, durumlar sağda
 // yatay satırlar hâlinde (renk noktası · ad · adet · yüzde) listelenir.
 // Dilime veya satıra tıklamak makine listesini duruma göre filtreler.
+//
+// Halkanın merkezinde toplam makine sayısı değil, **aktif makinelerin yüzdesi**
+// yazar (`%95` + `aktif`): kartın adı zaten "Aktif/Arıza Oranı". Toplam makine
+// sayısı kaybolmasın diye alt başlıkta ("3 durum · 88 makine") durmaya devam
+// eder; tooltip yüzdeleri de aynı toplama (machineTotal) göre hesaplanır.
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { PieChart as PieIcon } from 'lucide-react';
@@ -12,6 +17,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import SectionCard from './SectionCard';
 import ChartTooltip from './ChartTooltip';
 import { chartColor } from './dashboardColors';
+import { isActiveStatusName } from '../../utils/machineStatus';
 
 export default function StatusChart() {
   const navigate = useNavigate();
@@ -29,10 +35,23 @@ export default function StatusChart() {
       fill: chartColor(status.color),
     }));
 
-  // Durumu tanımsız makineler de olabileceği için merkezdeki sayı backend'in
-  // toplamı; liste boşsa satır toplamına düşülür.
+  // Durumu tanımsız makineler de olabileceği için merkezdeki oran backend'in
+  // toplamına göre; liste boşsa satır toplamına düşülür.
   const machineTotal =
     total || items.reduce((sum, item) => sum + item.value, 0);
+
+  // "Aktif" satırı Settings'ten yeniden adlandırılabildiği için ada göre
+  // aranır (KpiCards → Aktif Makine kartı ile aynı kural).
+  const activeStatus = (byStatus || []).find((status) =>
+    isActiveStatusName(status.name)
+  );
+  const activeCount = activeStatus?.count ?? 0;
+  const activeShare =
+    machineTotal > 0 ? Math.round((activeCount / machineTotal) * 100) : 0;
+  // Aktif durumu silinmiş/yeniden adlandırılmışsa yanıltıcı "%0" yazmamak için
+  // merkez eski davranışına (toplam makine) döner.
+  const centerValue = activeStatus ? `%${activeShare}` : machineTotal;
+  const centerLabel = activeStatus ? 'aktif' : 'makine';
 
   const openStatus = (status) => {
     const id = status?.id ?? status?.payload?.id;
@@ -86,10 +105,10 @@ export default function StatusChart() {
 
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center leading-none">
             <span className="text-lg font-bold tracking-tight text-gray-900">
-              {machineTotal} 
+              {centerValue}
             </span>
             <span className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-400">
-              makine
+              {centerLabel}
             </span>
           </div>
         </div>

@@ -15,6 +15,23 @@ import SectionCard from './SectionCard';
 import ChartTooltip from './ChartTooltip';
 import { chartColor } from './dashboardColors';
 
+// Dashboard'da durum adları bakım iş diliyle gösterilir:
+//   uygun      → "Bakımı Tamamlanan"  (bakımı yapılmış / süresi dolmamış)
+//   gecikmis   → "Bakımı Bekleyen"    (planlı bakım tarihi geçmiş)
+//   yaklasiyor → "Bakımı Yaklaşan"    (bakım tarihi yaklaşmış)
+// Yalnızca görünen metin değişir; backend `by_status` kodları ("uygun",
+// "gecikmis", "yaklasiyor") ve filtre linkleri aynen kalır. Eşlemede olmayan
+// durumlar (veri uyarısı, plan yok, pasif...) backend adıyla gösterilir.
+const STATUS_LABELS = {
+  uygun: 'Bakımı Tamamlanan',
+  gecikmis: 'Bakımı Bekleyen',
+  yaklasiyor: 'Bakımı Yaklaşan',
+};
+
+function statusLabel(status) {
+  return STATUS_LABELS[status.code] || status.name || status.code;
+}
+
 export default function MaintenanceStatusChart() {
   const navigate = useNavigate();
   const { overview, overviewLoading } = useSelector((s) => s.dashboard);
@@ -27,7 +44,7 @@ export default function MaintenanceStatusChart() {
     .map((status) => ({
       key: status.code,
       code: status.code,
-      name: status.name,
+      name: statusLabel(status),
       value: status.count,
       fill: chartColor(status.color),
     }));
@@ -47,7 +64,7 @@ export default function MaintenanceStatusChart() {
       title="Bakım Durumu"
       subtitle={
         data
-          ? `Planlı ${data.planned} · Gecikmiş ${data.overdue} · Yaklaşan ${data.due_soon}`
+          ? `Planlı ${data.planned} · Bekleyen ${data.overdue} · Yaklaşan ${data.due_soon}`
           : 'Bakım planı dağılımı'
       }
       icon={Activity}
@@ -121,7 +138,7 @@ export default function MaintenanceStatusChart() {
                   className="h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: item.fill }}
                 />
-                <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-gray-700">
+                <span className="min-w-0 flex-1 text-[11px] font-medium leading-tight text-gray-700">
                   {item.name}
                 </span>
                 <span className="shrink-0 text-[12px] font-semibold tabular-nums text-gray-900">

@@ -6,6 +6,7 @@ import MaintenanceService from '../services/MaintenanceService';
 import PurchaseRequestService from '../services/PurchaseRequestService';
 import DailyFaultService from '../services/DailyFaultService';
 import ForumService from '../services/ForumService';
+import TireService from '../services/TireService';
 
 // Liste widget'larının satır sayıları — Dashboard'daki kart yükseklikleriyle eşleşir.
 const LIST_LIMIT = 5; // alt sıradaki üç liste widget'ı
@@ -21,7 +22,9 @@ const emptyOverview = {
   repair: { data: null, error: null },
   maintenance: { data: null, error: null },
   warehouse: { data: null, error: null },
-  spareParts: { items: [], total: 0, error: null },
+  // `total` = firma teslimi bekleyen talepler (kartın listesi),
+  // `openTotal` = durumdan bağımsız tüm açık yedek parça talepleri (alt başlık).
+  spareParts: { items: [], total: 0, openTotal: null, error: null },
   dailyFaults: { recent: [], monthCount: 0, error: null },
   overdueMaintenance: { items: [], total: 0, error: null },
   overdueRepairs: { items: [], total: 0, error: null },
@@ -29,6 +32,8 @@ const emptyOverview = {
   lowStock: { items: [], total: 0, error: null },
   // Mazot dağılımı grafiği (SRU / DCU / kiralık, son 10 gün).
   fuel: { data: null, error: null },
+  // Bu ay yapılan lastik değişimleri (liste + aylık toplam sayı).
+  tireChanges: { items: [], total: 0, error: null },
 };
 
 // Dashboard'daki mazot grafiğinin penceresi (gün).
@@ -83,7 +88,7 @@ const initialState = {
   pivotLoading: false,
   error: null,
 
-  // --- Operasyon katmanı (tamir / bakım / depo / talep / arıza / forum) ---
+  // --- Operasyon katmanı (tamir / bakım / depo / talep / arıza / forum / lastik) ---
   overview: emptyOverview,
   overviewLoading: false,
   overviewError: null,
@@ -129,12 +134,14 @@ export const fetchDashboardOverview = createAsyncThunk(
         repair,
         maintenance,
         spareParts,
+        openSpareParts,
         recentFaults,
         monthFaults,
         overdueMaintenance,
         overdueRepairs,
         forum,
         fuel,
+        tireChanges,
       ] = await Promise.allSettled([
         RepairService.fetchSummary(),
         MaintenanceService.fetchSummary(),
@@ -145,6 +152,11 @@ export const fetchDashboardOverview = createAsyncThunk(
           limit: COMPACT_LIMIT,
           offset: 0,
         }),
+        // Kartın alt başlığı: durumdan bağımsız **tüm açık talepler**. Yeni
+        // talep açık başlar; onay / ödeme / firma bekleyen hepsi açıktır, bu
+        // yüzden toplam, filtresiz listenin `total` değeridir. Tek satır
+        // yeterli olduğu için `limit: 1` ile çağrılır.
+        PurchaseRequestService.fetchSpareParts({ limit: 1, offset: 0 }),
         DailyFaultService.fetchFaults({ limit: LIST_LIMIT, offset: 0 }),
         DailyFaultService.fetchFaults({
           limit: 1,
@@ -169,17 +181,32 @@ export const fetchDashboardOverview = createAsyncThunk(
           offset: 0,
         }),
         DashboardService.fetchFuelDistribution(FUEL_DISTRIBUTION_DAYS),
+        // Ayın 1'inden bugüne lastik değişimleri. `date_from` verildiği için
+        // dönen `total` doğrudan **aylık değişim sayısı**dır (Lastik Takibi
+        // sayfasındaki "Aylık Toplam" kartıyla aynı tanım: `change_date`).
+        TireService.fetchTires({
+          date_from: monthStart,
+          limit: LIST_LIMIT,
+          offset: 0,
+        }),
       ]);
 
       const recent = settledList(recentFaults);
       const monthly = settledList(monthFaults);
+      const pending = settledList(spareParts);
+      const openPending = settledList(openSpareParts);
 
       return {
         overview: {
           repair: settledData(repair),
           maintenance: settledData(maintenance),
           warehouse: EMPTY_WAREHOUSE,
-          spareParts: settledList(spareParts),
+          spareParts: {
+            ...pending,
+            // Açık talep sayacı ayrı bir çağrıdan gelir; o çağrı düşerse
+            // `null` kalır ve kart eski ("teslim bekliyor") metnine döner.
+            openTotal: openPending.error ? null : openPending.total,
+          },
           dailyFaults: {
             recent: recent.items,
             monthCount: monthly.total,
@@ -190,6 +217,7 @@ export const fetchDashboardOverview = createAsyncThunk(
           forum: settledList(forum),
           lowStock: EMPTY_LOW_STOCK,
           fuel: settledData(fuel),
+          tireChanges: settledList(tireChanges),
         },
         updatedAt: new Date().toISOString(),
       };

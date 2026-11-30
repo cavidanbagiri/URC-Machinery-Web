@@ -28,6 +28,7 @@ import SegmentedTabs from '../components/ui/SegmentedTabs';
 import RepairSummaryCards from '../components/repair/RepairSummaryCards';
 import RepairArchiveTypeStats from '../components/repair/RepairArchiveTypeStats';
 import RepairArchiveTopMachines from '../components/repair/RepairArchiveTopMachines';
+import RepairArchiveTrend from '../components/repair/RepairArchiveTrend';
 import RepairAdvancedFilters from '../components/repair/RepairAdvancedFilters';
 import RepairTable from '../components/repair/RepairTable';
 import RepairPagination from '../components/repair/RepairPagination';
@@ -375,14 +376,20 @@ export default function Repair() {
       </div>
 
       {archive ? (
-        <div className="grid grid-cols-1 gap-3 px-1 lg:grid-cols-2">
-          <RepairArchiveTypeStats
-            summary={summary}
-            loading={summaryLoading}
-            activeTypeId={filters.repair_type_id}
-            onSelectType={handleSelectArchiveType}
-          />
-          <RepairArchiveTopMachines summary={summary} loading={summaryLoading} />
+        <div className="px-1">
+          {/* Arşivdeki üç panel tek satırda durur (geniş ekranda 3 kolon);
+              grid item'ları varsayılan olarak satır yüksekliğine uzandığı
+              için kartlar aynı yükseklikte görünür. */}
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
+            <RepairArchiveTypeStats
+              summary={summary}
+              loading={summaryLoading}
+              activeTypeId={filters.repair_type_id}
+              onSelectType={handleSelectArchiveType}
+            />
+            <RepairArchiveTopMachines summary={summary} loading={summaryLoading} />
+            <RepairArchiveTrend summary={summary} loading={summaryLoading} />
+          </div>
         </div>
       ) : (
         <div className="px-1">

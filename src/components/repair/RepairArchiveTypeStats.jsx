@@ -3,7 +3,9 @@
 // panel: kapanmış (tamamlandı / iptal edildi) tamirlerin "Tamir Tipi" dağılımı.
 // Veri /repair/summary -> by_type alanından gelir; bir tipe tıklamak arşiv
 // listesini sunucu tarafında o tipe filtreler (aynı tipe tekrar tıklamak
-// filtreyi kaldırır). Kart tam genişlik kaplamaz (~%40), sağda özet çipleri.
+// filtreyi kaldırır). Arşivdeki üç kartlı grid'in solunda durur ve grid gereği
+// diğer iki kartla aynı yüksekliğe uzar; özet çipleri başlığın altındaki
+// kontrol satırında yer alır.
 import { useMemo } from 'react';
 import { Archive, CheckCircle2, Timer, XCircle } from 'lucide-react';
 
@@ -29,7 +31,7 @@ function StatChip({ label, value, tone = 'slate' }) {
 
 function SkeletonRows() {
   return (
-    <div className="space-y-2">
+    <div className="min-h-0 flex-1 space-y-2 overflow-hidden">
       {Array.from({ length: 5 }).map((_, index) => (
         <div
           key={index}
@@ -95,42 +97,45 @@ export default function RepairArchiveTypeStats({
   const maxArchived = rows.length ? rows[0].archived : 0;
 
   return (
-    <section className={PANEL} aria-label="Tamir tipine göre arşiv istatistiği">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-2">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <Archive className="h-4 w-4" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-gray-900">
-              Tamir Türüne Göre İstatistik
-            </h2>
-            <p className="text-[11px] text-gray-500">
-              Arşivdeki Tamamlanan ve İptal Edilen Kayıtların Tamir Tipi
-              Dağılımı · Tüm Arşiv
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <StatChip label="Arşiv" value={totals.archived} />
-          <StatChip label="Tamamlandı" value={totals.completed} tone="green" />
-          <StatChip label="İptal" value={totals.cancelled} tone="rose" />
-          {averageDays !== null && (
-            <StatChip
-              label="Ort. süre"
-              value={`${averageDays} gün`}
-              tone="indigo"
-            />
-          )}
+    <section
+      className={`${PANEL} flex h-full flex-col`}
+      aria-label="Tamir tipine göre arşiv istatistiği"
+    >
+      <div className="flex shrink-0 items-start gap-2">
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+          <Archive className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-gray-900">
+            Tamir Türüne Göre İstatistik
+          </h2>
+          <p className="text-[11px] text-gray-500">
+            Arşivdeki Tamamlanan ve İptal Edilen Kayıtların Tamir Tipi
+            Dağılımı · Tüm Arşiv
+          </p>
         </div>
       </div>
 
-      <div className="mt-3 border-t border-slate-100 pt-3">
+      {/* Üç arşiv kartında da aynı yerde duran kontrol satırı (`min-h-10`):
+          gövdeler böylece aynı hizadan başlar. */}
+      <div className="mt-2 flex min-h-10 shrink-0 flex-wrap items-center gap-1.5">
+        <StatChip label="Arşiv" value={totals.archived} />
+        <StatChip label="Tamamlandı" value={totals.completed} tone="green" />
+        <StatChip label="İptal" value={totals.cancelled} tone="rose" />
+        {averageDays !== null && (
+          <StatChip
+            label="Ort. süre"
+            value={`${averageDays} gün`}
+            tone="indigo"
+          />
+        )}
+      </div>
+
+      <div className="mt-3 flex min-h-0 flex-1 flex-col border-t border-slate-100 pt-3">
         {loading && !summary ? (
           <SkeletonRows />
         ) : rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center">
             <Archive className="h-5 w-5 text-slate-400" />
             <p className="text-sm font-medium text-gray-700">
               Arşivde kayıt yok
@@ -141,7 +146,7 @@ export default function RepairArchiveTypeStats({
             </p>
           </div>
         ) : (
-          <div className="max-h-[340px] space-y-1.5 overflow-y-auto pr-1">
+          <div className="max-h-[368px] min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
             {rows.map((entry) => {
               const active = String(entry.repair_type_id) === String(activeTypeId);
               const width = maxArchived
@@ -216,7 +221,7 @@ export default function RepairArchiveTypeStats({
       </div>
 
       {rows.length > 0 && (
-        <p className="mt-2 text-[11px] text-gray-400">
+        <p className="mt-2 shrink-0 text-[11px] text-gray-400">
           Bir Tamir Tipine Tıklayarak Arşiv Listesini Filtreleyin
           {activeTypeId ? ', tekrar tıklayarak filtreyi kaldırın' : ''}.
         </p>

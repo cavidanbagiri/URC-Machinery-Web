@@ -22,6 +22,7 @@ import GarageLoadCard from '../components/dashboard/GarageLoadCard';
 import RecentDailyFaults from '../components/dashboard/RecentDailyFaults';
 import UpcomingMaintenance from '../components/dashboard/UpcomingMaintenance';
 import OverdueRepairs from '../components/dashboard/OverdueRepairs';
+import TireChangesCard from '../components/dashboard/TireChangesCard';
 // import DepotOverview from '../components/dashboard/DepotOverview';
 import PendingSpareParts from '../components/dashboard/PendingSpareParts';
 import LastUpdatedBadge from '../components/dashboard/LastUpdatedBadge';
@@ -90,7 +91,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Makine envanteri KPI'ları: tam genişlik, tek satır (toplam, URC, aktif, kiralık, projeler). */}
+      {/* Makine envanteri KPI'ları: tam genişlik, tek satır (toplam, URC, aktif, kiralık, projeler, ofis). */}
       <KpiCards />
 
       
@@ -105,13 +106,13 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Arıza tipi (%32) + durum grafikleri: masaüstünde tek satır. */}
+      {/* Arıza tipi (%32) + bu ay değişen lastikler + bakım durumu: masaüstünde tek satır. */}
       <div className="flex flex-col gap-6 xl:h-[400px] xl:flex-row">
         <div className="h-[320px] w-full xl:h-full xl:w-[32%] xl:shrink-0">
           <RepairTypeChart />
         </div>
         <div className="h-[360px] w-full xl:h-full xl:min-w-0 xl:flex-1 xl:basis-0">
-          {/* <StatusChart /> */}
+          <TireChangesCard />
         </div>
         <div className="h-[360px] w-full xl:h-full xl:min-w-0 xl:flex-1 xl:basis-0">
           <MaintenanceStatusChart />

@@ -2,6 +2,12 @@
 //
 // En sık görülen arıza tipleri (ilk 6). Kaynak: GET /repair/summary → by_type
 //
+// "Toplam arıza kaydı" = şu anda arızada olan (tamirde) + arşivde tamamlanan
+// kayıtlar. İptal edilenler bu toplama girmez, bu yüzden hem alt başlıktaki
+// toplam hem de bar değerleri aynı tanımla hesaplanır (`active_count` +
+// `completed_count`); tüm kayıtları sayan `count` kullanılsaydı barların toplamı
+// kartın toplamını aşar ve tooltip yüzdeleri %100'ü geçerdi.
+//
 // Görsel: yatay gradient bar chart. Etiketler Y ekseninde (Türkçe tipler uzun
 // olduğu için eksende kısaltılıyor, tam ad tooltip'te), değerler bar ucunda.
 import { useNavigate } from 'react-router-dom';
@@ -37,16 +43,31 @@ export default function RepairTypeChart() {
   const { overview, overviewLoading } = useSelector((s) => s.dashboard);
   const { data, error } = overview.repair;
 
+  // "Toplam arıza kaydı" = şu anda arızada (tamirde) + arşivde tamamlanan.
+  // `data.total` / `data.active` yalnızca açık kayıtları sayar; arşivdeki
+  // tamamlanmış kayıtlar `data.completed` alanındadır.
+  const openCount = data?.active ?? data?.total ?? 0;
+  const completedCount = data?.completed ?? 0;
+  const recordTotal = openCount + completedCount;
+
   const items = (data?.by_type || [])
-    .slice()
-    .sort((a, b) => b.count - a.count)
+    .map((type, index) => {
+      const activeCount = type.active_count ?? 0;
+      return {
+        key: type.repair_type_id ?? `type-${index}`,
+        repairTypeId: type.repair_type_id,
+        name: type.name,
+        // Kart toplamıyla aynı tanım: arızada olan + arşivde tamamlanan.
+        value: activeCount + (type.completed_count ?? 0),
+        active: activeCount,
+      };
+    })
+    .filter((row) => row.value > 0)
+    .sort((a, b) => b.value - a.value)
     .slice(0, 6)
-    .map((type, index) => ({
-      key: type.repair_type_id ?? `type-${index}`,
-      repairTypeId: type.repair_type_id,
-      name: type.name,
-      value: type.count,
-      active: type.active_count,
+    // Renk sıralamaya göre dağıtılır (en büyük bar ilk tonu alır).
+    .map((row, index) => ({
+      ...row,
       fill: BAR_TONES[index % BAR_TONES.length],
     }));
 
@@ -59,7 +80,9 @@ export default function RepairTypeChart() {
     <SectionCard
       title="Arıza Türleri Dağılımı"
       subtitle={
-        data ? `Toplam ${data.total} kayıt · ${data.active} aktif` : 'Arıza tipine göre kayıtlar'
+        data
+          ? `Toplam ${recordTotal} arıza kaydı · ${openCount} devam eden`
+          : 'Arıza tipine göre kayıtlar'
       }
       icon={Gauge}
       action={{ label: 'Ayrıntıları gör', onClick: () => navigate('/repair') }}
@@ -111,7 +134,7 @@ export default function RepairTypeChart() {
               content={
                 <ChartTooltip
                   unit="kayıt"
-                  total={data?.total || 0}
+                  total={recordTotal}
                   secondaryKey="active"
                   secondaryLabel="tamirde"
                 />

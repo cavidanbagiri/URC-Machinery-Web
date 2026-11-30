@@ -3,23 +3,34 @@ import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
   ArrowUpRight,
+  Building2,
   Car,
   CheckCircle2,
   KeyRound,
   Layers,
   MapPin,
 } from 'lucide-react';
+import { isActiveStatusName } from '../../utils/machineStatus';
 
 /**
  * Dashboard'un tek satırlık makine özeti.
  *
  * Kartlar: Total Makine (filo + kiralık), URC Tüm Makine, Aktif,
- * Kiralık Toplam ve proje (şantiye) kartları. Tasarım bilinçli olarak siyah
- * beyaz: beyaz zemin, gri çerçeve/yazı, siyah sayı. Renkli arka plan yok.
+ * Kiralık Toplam, proje (SRU / DCU) ve Ofis kartları. Tasarım bilinçli olarak
+ * siyah beyaz: beyaz zemin, gri çerçeve/yazı, siyah sayı. Renkli arka plan yok.
+ *
+ * Kiralık ekipmanın hepsi şantiyelerde değil: bir kısmı ofiste çalışıyor.
+ * Bu yüzden "Kiralık Toplam" kartının ipucu şantiye + ofis olarak bölünür ve
+ * ofis bölgesi kendi kartında gösterilir (7 + 47 + 20 = 74).
  */
 
 //: Proje kartı olarak gösterilecek şantiyeler — sıra kartların sırasıdır.
 const PROJECT_TERRITORIES = ['SRU', 'DCU'];
+
+//: Ofis bölgesi (şantiye değil): kiralık ekipmanın bir kısmı burada çalışıyor.
+//: Bölge adı "Ofis", "OFİS", "Merkez Ofis" olabildiği için anahtar kelimeyle
+//: aranır (Türkçe küçük harfe çevirme ile "OFİS" → "ofis").
+const OFFICE_TERRITORY_KEYWORD = 'ofis';
 
 const CARD_CLASS =
   'group relative flex min-h-[132px] flex-col justify-between overflow-hidden rounded-2xl bg-white p-5 text-left ring-1 ring-gray-200 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-gray-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400';
@@ -35,6 +46,13 @@ const HINT_CLASS = 'mt-2 text-[11px] font-medium text-gray-500';
 
 /** Şantiye adlarını karşılaştırmak için sadeleştirir ("SRU" == " sru "). */
 const normalizeName = (name = '') => String(name).trim().toLowerCase();
+
+/**
+ * Ofis bölgesini ararken kullanılan anahtar: `toLocaleLowerCase('tr')` sayesinde
+ * "OFİS" → "ofis" olur (düz `toLowerCase` "i̇" üretip eşleşmeyi bozardı).
+ */
+const territoryKey = (name = '') =>
+  String(name).trim().toLocaleLowerCase('tr');
 
 function SkeletonCard() {
   return (
@@ -77,8 +95,9 @@ export default function KpiCards() {
     (s) => s.dashboard
   );
 
-  // Altı kart: mobilde 2, tablette 3, geniş ekranda tek satır.
-  const gridClass = 'grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6';
+  // Yedi kart: mobilde 2, tablette 3, geniş ekranda tek satır.
+  // (Total, URC, Aktif, Kiralık, Proje SRU, Proje DCU, Ofis)
+  const gridClass = 'grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-7';
 
   const goToMachines = (statusId = null) => {
     navigate(statusId ? `/common_cars?status_id=${statusId}` : '/common_cars');
@@ -87,15 +106,17 @@ export default function KpiCards() {
   if (loading) {
     return (
       <div className={gridClass}>
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: 7 }).map((_, i) => (
           <SkeletonCard key={i} />
         ))}
       </div>
     );
   }
 
+  // "Aktif" durumu Settings'ten yeniden adlandırılabildiği için ada göre aranır;
+  // `StatusChart` merkezindeki yüzde de aynı yardımcıyı kullanır.
   const activeStatus = byStatus.find((status) =>
-    normalizeName(status.name).includes('aktif')
+    isActiveStatusName(status.name)
   );
   const activeCount = activeStatus?.count ?? 0;
   const activeShare =
@@ -103,6 +124,20 @@ export default function KpiCards() {
 
   // Total Makine = kendi filomuz (hurda hariç) + kiralık ekipman.
   const grandTotal = total + rentalTotal;
+
+  // Kiralık ekipman iki yerde çalışıyor: şantiyeler (SRU / DCU / diğer
+  // bölgeler) ve ofis. Ofis `by_territory` içinde ayrı bir bölge satırıdır;
+  // şantiyelerle birlikte gösterilmediği için toplam (74) tek başına
+  // anlaşılmıyordu. 7 (SRU) + 47 (DCU) + 20 (Ofis) = 74.
+  const officeTerritory = byTerritory.find((item) =>
+    territoryKey(item.name).includes(OFFICE_TERRITORY_KEYWORD)
+  );
+  const officeRental = officeTerritory?.rental_count ?? 0;
+  const siteRental = Math.max(rentalTotal - officeRental, 0);
+  // Ofis bölgesi veride yoksa bölünme gösterilmez (yanlış etiket olmasın).
+  const rentalHint = officeTerritory
+    ? `${siteRental} Şantiye + ${officeRental} Ofis`
+    : 'Makine';
 
   return (
     <div style={{ fontFamily: 'Inter' }} className={gridClass}>
@@ -135,7 +170,7 @@ export default function KpiCards() {
       <KpiCard
         label="Kiralık Toplam Makine"
         value={rentalTotal}
-        hint="Makine"
+        hint={rentalHint}
         icon={KeyRound}
         onClick={() => navigate('/common_cars?tab=rental')}
       />
@@ -159,6 +194,18 @@ export default function KpiCards() {
           />
         );
       })}
+
+      {/* Ofis: şantiye değil, ama kiralık ekipmanın 20 adedi burada çalışıyor. */}
+      <KpiCard
+        label="Ofis"
+        value={officeTerritory?.count ?? 0}
+        hint={
+          officeTerritory
+            ? `${officeTerritory.fleet_count} URC + ${officeTerritory.rental_count} Kiralık`
+            : 'Kayıt yok'
+        }
+        icon={Building2}
+      />
     </div>
   );
 }

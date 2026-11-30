@@ -25,7 +25,7 @@ function machineMeta(row) {
 
 function SkeletonRows() {
   return (
-    <div className="space-y-2">
+    <div className="min-h-0 flex-1 space-y-2 overflow-hidden">
       {Array.from({ length: MAX_ROWS }).map((_, index) => (
         <div
           key={index}
@@ -48,22 +48,27 @@ export default function RepairArchiveTopMachines({ summary, loading }) {
   );
 
   return (
-    <section className={PANEL} aria-label="En çok arıza yapan makineler">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-2">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600">
-            <Trophy className="h-4 w-4" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-gray-900">
-              En Çok Arıza Yapan 5 Makine
-            </h2>
-            <p className="text-[11px] text-gray-500">
-              Tüm Tamir Kayıtları (Açık + Kapanmış) · Arıza Sayısına Göre
-            </p>
-          </div>
+    <section
+      className={`${PANEL} flex h-full flex-col`}
+      aria-label="En çok arıza yapan makineler"
+    >
+      <div className="flex shrink-0 items-start gap-2">
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600">
+          <Trophy className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-gray-900">
+            En Çok Arıza Yapan 5 Makine
+          </h2>
+          <p className="text-[11px] text-gray-500">
+            Tüm Tamir Kayıtları (Açık + Kapanmış) · Arıza Sayısına Göre
+          </p>
         </div>
+      </div>
 
+      {/* Kontrol satırı (`min-h-10`) diğer iki kartla aynı hizada; satır
+          yokken de boş kalır ki gövdeler aynı yerden başlasın. */}
+      <div className="mt-2 flex min-h-10 shrink-0 flex-wrap items-center gap-1.5">
         {rows.length > 0 && (
           <span className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-gray-600">
             Toplam arıza
@@ -74,11 +79,11 @@ export default function RepairArchiveTopMachines({ summary, loading }) {
         )}
       </div>
 
-      <div className="mt-3 border-t border-slate-100 pt-3">
+      <div className="mt-3 flex min-h-0 flex-1 flex-col border-t border-slate-100 pt-3">
         {loading && !summary ? (
           <SkeletonRows />
         ) : rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center">
             <Trophy className="h-5 w-5 text-slate-400" />
             <p className="text-sm font-medium text-gray-700">
               Arıza kaydı bulunmuyor
@@ -89,7 +94,7 @@ export default function RepairArchiveTopMachines({ summary, loading }) {
             </p>
           </div>
         ) : (
-          <ol className="space-y-1.5">
+          <ol className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
             {rows.map((row, index) => {
               const total = Number(row.total) || 0;
               const width = maxTotal
