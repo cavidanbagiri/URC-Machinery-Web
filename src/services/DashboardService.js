@@ -13,6 +13,16 @@ class DashboardService {
   }
 
   /**
+   * Dashboard'un son satırı: ekipman tipi × şantiye tabloları. `fleet` kendi
+   * filomuzu (hurda hariç), `rental` kiralık makineleri taşır; iki tablo da
+   * aynı sütunları (Proje SRU / Proje DCU / Ofis / Diğer) kullanır.
+   */
+  async fetchTypeSitePivot() {
+    const res = await $api.get('/machines/statistics/type-site');
+    return res.data;
+  }
+
+  /**
    * Dashboard'daki **Mazot Dagilimi** grafigi: son `days` gunun SRU / DCU /
    * kiralik mazot toplamlari (gun basina bir bar grubu). Dashboard son 10 gunu
    * ister; API'nin kendi varsayilani 7'dir.

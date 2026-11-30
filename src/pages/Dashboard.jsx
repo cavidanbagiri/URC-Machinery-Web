@@ -7,6 +7,7 @@ import {
   fetchStatusStatistics,
   fetchPivotStatistics,
   fetchDashboardOverview,
+  fetchTypeSitePivot,
 } from '../stores/dashboard_slice';
 import { fetchCurrentUser, fetchTeamMembers } from '../stores/user_slice';
 import { fetchIsgProjectSummary } from '../stores/isg_slice';
@@ -25,6 +26,7 @@ import OverdueRepairs from '../components/dashboard/OverdueRepairs';
 import TireChangesCard from '../components/dashboard/TireChangesCard';
 // import DepotOverview from '../components/dashboard/DepotOverview';
 import PendingSpareParts from '../components/dashboard/PendingSpareParts';
+import EquipmentTypeSiteTables from '../components/dashboard/EquipmentTypeSiteTables';
 import LastUpdatedBadge from '../components/dashboard/LastUpdatedBadge';
 
 export default function DashboardPage() {
@@ -35,6 +37,7 @@ export default function DashboardPage() {
     loading,
     pivotLoading,
     overviewLoading,
+    typeSiteLoading,
     overviewUpdatedAt,
   } = useSelector((s) => s.dashboard);
   const { user } = useSelector((s) => s.auth);
@@ -43,6 +46,7 @@ export default function DashboardPage() {
     dispatch(fetchStatusStatistics());
     dispatch(fetchPivotStatistics());
     dispatch(fetchDashboardOverview());
+    dispatch(fetchTypeSitePivot());
     dispatch(fetchTeamMembers());
     dispatch(fetchIsgProjectSummary());
   }, [dispatch]);
@@ -52,7 +56,8 @@ export default function DashboardPage() {
     dispatch(fetchCurrentUser());
   }, [refresh, dispatch]);
 
-  const refreshing = loading || pivotLoading || overviewLoading;
+  const refreshing =
+    loading || pivotLoading || overviewLoading || typeSiteLoading;
   const errorMessage = error || overviewError;
 
   return (
@@ -146,7 +151,9 @@ export default function DashboardPage() {
         </div>
       </div>
 
-
+      {/* Son satır: kendi makinelerimiz + kiralık makineler, aynı sütunlu iki
+          tablo. Masaüstünde eşit genişlikte yan yana, mobilde alt alta. */}
+      <EquipmentTypeSiteTables />
     </div>
   );
 }

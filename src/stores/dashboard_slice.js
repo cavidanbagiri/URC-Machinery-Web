@@ -36,6 +36,19 @@ const emptyOverview = {
   tireChanges: { items: [], total: 0, error: null },
 };
 
+// Dashboard'un son satırındaki iki tablo (kendi filo + kiralık). Yüklenene
+// kadar boş iskelet gösterilir; sütunlar backend'den gelir.
+const emptyTypeSiteSection = {
+  rows: [],
+  grand_totals: {},
+  grand_total: 0,
+};
+const emptyTypeSite = {
+  columns: [],
+  fleet: emptyTypeSiteSection,
+  rental: emptyTypeSiteSection,
+};
+
 // Dashboard'daki mazot grafiğinin penceresi (gün).
 const FUEL_DISTRIBUTION_DAYS = 10;
 
@@ -88,6 +101,11 @@ const initialState = {
   pivotLoading: false,
   error: null,
 
+  // --- Ekipman tipi × şantiye tabloları (Dashboard son satırı) ---
+  typeSite: emptyTypeSite,
+  typeSiteLoading: false,
+  typeSiteError: null,
+
   // --- Operasyon katmanı (tamir / bakım / depo / talep / arıza / forum / lastik) ---
   overview: emptyOverview,
   overviewLoading: false,
@@ -118,6 +136,24 @@ export const fetchPivotStatistics = createAsyncThunk(
       return await DashboardService.fetchPivotStatistics();
     } catch (err) {
       return rejectWithValue(String(err?.message || 'Pivot verileri yüklenemedi'));
+    }
+  }
+);
+
+// Dashboard'un son satırı: kendi filo + kiralık makineler için ekipman tipi ×
+// şantiye tabloları. Pivot thunk'ından ayrıdır; bu tablo yalnızca SRU / DCU /
+// Ofis / Diğer sütunlarını taşır.
+export const fetchTypeSitePivot = createAsyncThunk(
+  'dashboard/fetchTypeSitePivot',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await DashboardService.fetchTypeSitePivot();
+    } catch (err) {
+      const message =
+        err?.response?.data?.detail ||
+        err?.message ||
+        'Ekipman tipi dağılımı yüklenemedi';
+      return rejectWithValue(String(message));
     }
   }
 );
@@ -264,6 +300,20 @@ const dashboardSlice = createSlice({
       .addCase(fetchPivotStatistics.rejected, (state, action) => {
         state.pivotLoading = false;
         state.error = action.payload;
+      })
+
+      // EKİPMAN TİPİ × ŞANTİYE TABLOLARI
+      .addCase(fetchTypeSitePivot.pending, (state) => {
+        state.typeSiteLoading = true;
+        state.typeSiteError = null;
+      })
+      .addCase(fetchTypeSitePivot.fulfilled, (state, action) => {
+        state.typeSiteLoading = false;
+        state.typeSite = action.payload;
+      })
+      .addCase(fetchTypeSitePivot.rejected, (state, action) => {
+        state.typeSiteLoading = false;
+        state.typeSiteError = action.payload;
       })
 
       // OPERASYON KATMANI
