@@ -59,9 +59,6 @@ export default function CommonCarsPage() {
     (s) => s.rentalMachine
   );
 
-  // Sayfa içi sekmeler: URC filosu (varsayılan) ve kiralık ekipman aynı
-  // sayfada listelenir. Sekme URL'de tutulur (`?tab=rental`), böylece dashboard
-  // kartı ve mazot defteri doğrudan kiralık listesini açabilir.
   const [searchParams, setSearchParams] = useSearchParams();
   const statusIdFromUrl = searchParams.get('status_id');
   const isRental = searchParams.get('tab') === 'rental';
@@ -152,8 +149,6 @@ export default function CommonCarsPage() {
   // ---------- HANDLERS ----------
   const clearSelection = () => setSelection(null);
 
-  // Sekme değişimi adrese yazılır; `tab` parametresi kaldırılınca filo listesi
-  // açılır. Seçim (satır vurgusu) sekmeler arasında taşınmaz.
   const handleTabChange = (value) => {
     const next = new URLSearchParams(searchParams);
     if (value === 'rental') next.set('tab', 'rental');
@@ -172,8 +167,6 @@ export default function CommonCarsPage() {
   };
 
   const handleRefresh = () => {
-    // Kiralık sekmesinde Yenile kiralama listesini tazeler; filo sekmesinde
-    // makine listesi + kategori istatistikleri yenilenir.
     if (isRental) {
       dispatch(fetchRentalMachines());
       return;
@@ -237,8 +230,6 @@ export default function CommonCarsPage() {
   };
 
   const handleDetail = async (machine) => {
-    // Show the row immediately, then replace it with the full record
-    // (including the photo list) once the detail request resolves.
     setDetailMachine(machine);
     setDetailOpen(true);
 
@@ -246,7 +237,6 @@ export default function CommonCarsPage() {
       const fresh = await dispatch(fetchMachineDetail(machine.id)).unwrap();
       setDetailMachine(fresh);
     } catch {
-      // Keep the list row; the modal already renders it.
     }
   };
 
@@ -332,8 +322,6 @@ export default function CommonCarsPage() {
         </div>
 
          <div className='mr-4 flex items-center'>
-          {/* Kategori paneli, Excel çıktısı ve Yeni Makine yalnızca URC
-              filosuna aittir; kiralık sekmesinin kendi araç çubuğu vardır. */}
           {!isRental && (
             <button
               type="button"
@@ -399,10 +387,6 @@ export default function CommonCarsPage() {
          </div>
       </div>
 
-      {/* Sekmeler: aynı sayfada URC filosu ve kiralık ekipman listesi.
-          Görünüm Periyodik Bakım / Arızalı Ekipman sekmeleriyle aynıdır.
-          Kiralık sayacı ancak liste bir kez yüklendikten sonra gösterilir;
-          filo sekmesinde fazladan kiralık isteği atılmaz. */}
       <div className="px-3 pb-2">
         <SegmentedTabs
           ariaLabel="Makine listeleri"
@@ -427,7 +411,6 @@ export default function CommonCarsPage() {
 
       {isRental && <RentalMachinePanel />}
 
-      {/* Filo listesi yalnızca "URC Makineler" sekmesinde çizilir. */}
       {!isRental && (
         <>
           {categoriesOpen && (

@@ -213,16 +213,18 @@ function CategoryCard({ category, active, onClick }) {
   const Element = onClick ? 'button' : 'div';
 
   let image = TYPE_IMAGES[normalizeTypeName(type_name)];
-
-  if (type_name === 'Binek Araç') { image = binekarac }
-  if (type_name === 'Mobil Vinç') { image = mobilvinc }
+  console.log(type_name)
+  if (type_name === 'BİNEK ARAÇ') { image = binekarac }
+  if (type_name === 'MOBİL VİNÇ') { image = mobilvinc }
   if (type_name === 'Backhoe-Loader') { image = backhoeloader }
-  if (type_name === 'Mini Loader') { image = miniloader }
+  if (type_name === 'MINI LOADER') { image = miniloader }
   if (type_name === 'Hi-Up') { image = hiup }
-  if (type_name === 'Su Tankeri') { image = sutankeri }
-  if (type_name === 'Işıldaklı Jeneratör') { image = lighttower }
-  if (type_name === 'Lastikli Excavatör') { image = excavator }
-  if (type_name === 'Tır Dorse') { image = tir_dorse_main }
+  if (type_name === 'SU TANKERİ') { image = sutankeri }
+  if (type_name === 'IŞILDAKLI JENERATÖR') { image = lighttower }
+  if (type_name === 'LASTİKLİ EXCAVATÖR') { image = excavator }
+  if (type_name === 'TIR DORSE') { image = tir_dorse_main }
+  if (type_name === 'KOMPRESÖR') { image = kompressor }
+
 
   return (
     <Element

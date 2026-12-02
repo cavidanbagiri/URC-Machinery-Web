@@ -63,17 +63,12 @@ export default function MachineTable({
   const { items, loading, filters } = useSelector((s) => s.machine);
   const lookups = useSelector((s) => s.lookup.data);
 
-  // Excel tarzı genişlik ayarı: başlığın sağ kenarındaki tutamaçtan sürüklenir,
-  // genişlikler tarayıcıda saklanır. (Skeleton erken `return`'ünden önce
-  // çağrılmalı — hooks kuralı.)
   const resize = useColumnResize('machines:list', MACHINE_COLUMN_WIDTHS);
 
   const handleFilterChange = (key, value) => {
     dispatch(setFilter({ key, value }));
   };
 
-  // List rows already carry their photos (with a presigned `url`); prefer the
-  // primary one and fall back to the first uploaded photo.
   const primaryPhotoOf = (machine) => {
     const photos = machine.photos || [];
     return photos.find((photo) => photo.is_primary) || photos[0] || null;
@@ -110,7 +105,6 @@ export default function MachineTable({
     return lookups.car_status?.find((s) => s.id === statusId);
   };
 
-  // Kolon başlıkları — `filter` taşıyan başlıklar Excel tarzı açılır filtre alır.
   const headerColumns = [
     { id: 'photo', label: 'Fotoğraf' },
     {
